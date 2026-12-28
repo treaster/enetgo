@@ -154,14 +154,6 @@ func (h *Host) appendOutgoingCommands(peer *Peer, payload *[]byte, commandCount 
 				channel = &peer.channels[command.channelID]
 			}
 
-			if channel != nil {
-				reliableWindow := outgoing.reliableSequence / peerReliableWindowSize
-				if outgoing.sendAttempts < 1 {
-					channel.usedReliableWindows |= 1 << reliableWindow
-					channel.reliableWindows[reliableWindow]++
-				}
-			}
-
 			if outgoing.packet != nil {
 				windowSize := (peer.packetThrottle * peer.windowSize) / peerPacketThrottleScale
 				minimum := maxUint32(windowSize, peer.mtu)
@@ -171,6 +163,12 @@ func (h *Host) appendOutgoingCommands(peer *Peer, payload *[]byte, commandCount 
 					peer.continueSending = true
 					break
 				}
+			}
+
+			if channel != nil && outgoing.sendAttempts < 1 {
+				reliableWindow := outgoing.reliableSequence / peerReliableWindowSize
+				channel.usedReliableWindows |= 1 << reliableWindow
+				channel.reliableWindows[reliableWindow]++
 			}
 
 			outgoing.sendAttempts++

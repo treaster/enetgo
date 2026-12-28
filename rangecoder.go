@@ -130,11 +130,12 @@ func (e *rangeEncoder) finish() []byte {
 }
 
 type rangeDecoder struct {
-	low    uint32
-	range_ uint32
-	code   uint32
-	data   []byte
-	offset int
+	low       uint32
+	range_    uint32
+	code      uint32
+	data      []byte
+	offset    int
+	truncated bool
 }
 
 func newRangeDecoder(data []byte) *rangeDecoder {
@@ -144,12 +145,19 @@ func newRangeDecoder(data []byte) *rangeDecoder {
 	}
 	for count := 0; count < 4; count++ {
 		decoder.code <<= 8
-		if decoder.offset < len(decoder.data) {
-			decoder.code |= uint32(decoder.data[decoder.offset])
-			decoder.offset++
-		}
+		decoder.code |= decoder.nextByte()
 	}
 	return decoder
+}
+
+func (d *rangeDecoder) nextByte() uint32 {
+	if d.offset >= len(d.data) {
+		d.truncated = true
+		return 0
+	}
+	value := uint32(d.data[d.offset])
+	d.offset++
+	return value
 }
 
 func (d *rangeDecoder) read(total uint32) uint32 {
@@ -169,11 +177,7 @@ func (d *rangeDecoder) decode(under uint32, count uint32, total uint32) {
 			d.range_ = -d.low & (rangeCoderBottom - 1)
 		}
 		d.code <<= 8
-		if d.offset < len(d.data) {
-			d.code |= uint32(d.data[d.offset])
-			decoderOffset := d.offset + 1
-			d.offset = decoderOffset
-		}
+		d.code |= d.nextByte()
 		d.range_ <<= 8
 		d.low <<= 8
 	}
@@ -348,5 +352,8 @@ func (r *RangeCoder) Decompress(src []byte) ([]byte, error) {
 		contexts = r.updateContexts(contexts)
 	}
 
+	if decoder.truncated {
+		return nil, errDecompression
+	}
 	return result, nil
 }
