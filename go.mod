@@ -1,0 +1,3 @@
+module github.com/treaster/enet
+
+go 1.27.2
