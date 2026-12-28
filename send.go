@@ -15,6 +15,23 @@ func (h *Host) sendOutgoingCommands(event *Event, checkForTimeouts bool) (Event,
 			}
 			peer.continueSending = false
 
+			if peer.packetLossEpoch == 0 {
+				peer.packetLossEpoch = h.serviceTime
+			} else if timeDifference(h.serviceTime, peer.packetLossEpoch) >= peerPacketLossInterval && peer.packetsSent > 0 {
+				packetLoss := peer.packetsLost * peerPacketLossScale / peer.packetsSent
+				difference := packetLoss
+				if difference > peer.packetLoss {
+					difference -= peer.packetLoss
+				} else {
+					difference = peer.packetLoss - difference
+				}
+				peer.packetLossVariance = (peer.packetLossVariance*3 + difference) / 4
+				peer.packetLoss = (peer.packetLoss*7 + packetLoss) / 8
+				peer.packetLossEpoch = h.serviceTime
+				peer.packetsSent = 0
+				peer.packetsLost = 0
+			}
+
 			payload := make([]byte, 0, peer.mtu)
 			hasSentTime := false
 			commandCount := 0
@@ -43,6 +60,7 @@ func (h *Host) sendOutgoingCommands(event *Event, checkForTimeouts bool) (Event,
 			}
 
 			if commandCount == 0 {
+				h.maybeFinishDisconnect(peer)
 				if peer.continueSending {
 					continueSending = true
 				}
@@ -65,6 +83,8 @@ func (h *Host) sendOutgoingCommands(event *Event, checkForTimeouts bool) (Event,
 			peer.lastSendTime = h.serviceTime
 			h.totalSentData += uint64(len(packet))
 			h.totalSentPackets++
+
+			h.maybeFinishDisconnect(peer)
 
 			if peer.continueSending {
 				continueSending = true
@@ -189,6 +209,13 @@ func (h *Host) appendOutgoingCommands(peer *Peer, payload *[]byte, commandCount 
 	}
 }
 
+func (h *Host) maybeFinishDisconnect(peer *Peer) {
+	if peer.state != peerStateDisconnectLater || peer.hasOutgoingCommands() {
+		return
+	}
+	peer.Disconnect(peer.eventData)
+}
+
 func (h *Host) nextOutgoingCommand(peer *Peer) *outgoingCommand {
 	regularElement := peer.outgoingCommands.Front()
 	reliableElement := peer.outgoingSendReliableCommands.Front()
@@ -299,7 +326,11 @@ func (h *Host) buildDatagram(peer *Peer, payload []byte, hasSentTime bool) ([]by
 	copy(datagram[headerSize+checksumSize:], payload)
 
 	if h.checksum != nil {
-		checksum := h.checksum(peer.connectID, datagram)
+		connectID := uint32(0)
+		if peer.outgoingPeerID < protocolMaximumPeerID {
+			connectID = peer.connectID
+		}
+		checksum := h.checksum(connectID, datagram)
 		datagram[headerSize] = byte(checksum >> 24)
 		datagram[headerSize+1] = byte(checksum >> 16)
 		datagram[headerSize+2] = byte(checksum >> 8)
@@ -452,13 +483,4 @@ func (h *Host) notifyDisconnect(peer *Peer, event *Event) (Event, bool) {
 	peer.eventData = 0
 	h.dispatchPeerState(peer, peerStateZombie)
 	return Event{}, false
-}
-
-func (h *Host) throttleBandwidth() {
-	// Bandwidth allocation is refined below; this method intentionally keeps
-	// the service loop independent of the allocation policy.
-}
-
-func (h *Host) recalculateBandwidth() {
-	h.recalculateBandwidthLimits = false
 }

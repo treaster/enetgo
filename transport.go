@@ -3,6 +3,7 @@ package enet
 import (
 	"errors"
 	"net"
+	"net/netip"
 	"os"
 	"time"
 )
@@ -59,7 +60,7 @@ func (t *udpTransport) ReadPacket(buffer []byte, timeout time.Duration) (int, Ad
 		return 0, Address{}, false, err
 	}
 
-	return count, address, true, nil
+	return count, unmapAddress(address), true, nil
 }
 
 func (t *udpTransport) WritePacket(buffer []byte, address Address) error {
@@ -67,6 +68,7 @@ func (t *udpTransport) WritePacket(buffer []byte, address Address) error {
 		return ErrInvalidAddress
 	}
 
+	address = unmapAddress(address)
 	udpAddress := net.UDPAddrFromAddrPort(address)
 	count, err := t.conn.WriteToUDPAddrPort(buffer, udpAddress.AddrPort())
 	if err != nil {
@@ -86,7 +88,11 @@ func (t *udpTransport) LocalAddress() Address {
 	if !ok {
 		return Address{}
 	}
-	return address.AddrPort()
+	return unmapAddress(address.AddrPort())
+}
+
+func unmapAddress(address Address) Address {
+	return netip.AddrPortFrom(address.Addr().Unmap(), address.Port())
 }
 
 func (t *udpTransport) Close() error {
