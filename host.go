@@ -114,6 +114,7 @@ type Host struct {
 	totalSentPackets           uint64
 	totalReceivedData          uint64
 	totalReceivedPackets       uint64
+	readBuffer                 []byte
 	closed                     bool
 }
 
@@ -194,6 +195,7 @@ func newHostWithTransport(config HostConfig, transport packetTransport, hostCloc
 		checksum:           config.Checksum,
 		compressor:         config.Compressor,
 		intercept:          config.Intercept,
+		readBuffer:         make([]byte, maxDatagramSize),
 	}
 
 	for index := range host.peers {

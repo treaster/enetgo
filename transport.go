@@ -2,6 +2,7 @@ package enet
 
 import (
 	"errors"
+	"io"
 	"net"
 	"net/netip"
 	"os"
@@ -78,7 +79,7 @@ func (t *udpTransport) WritePacket(buffer []byte, address Address) error {
 		return err
 	}
 	if count != len(buffer) {
-		return os.ErrClosed
+		return io.ErrShortWrite
 	}
 	return nil
 }

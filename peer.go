@@ -172,7 +172,8 @@ func (p *Peer) Send(channelID uint8, packet *Packet) error {
 	return p.host.sendPacket(p, channelID, packet)
 }
 
-// Disconnect requests a graceful disconnect after queued commands are sent.
+// Disconnect requests a protocol-level disconnect. Queued packets are
+// discarded; use DisconnectLater to flush them first.
 func (p *Peer) Disconnect(data uint32) {
 	if p.state == peerStateDisconnecting ||
 		p.state == peerStateDisconnected ||
@@ -205,8 +206,8 @@ func (p *Peer) Disconnect(data uint32) {
 	}
 }
 
-// DisconnectNow sends a best-effort disconnect notification and immediately
-// resets the peer.
+// DisconnectNow sends a best-effort disconnect notification, discards queued
+// packets, and immediately resets the peer.
 func (p *Peer) DisconnectNow(data uint32) {
 	if p.state == peerStateDisconnected {
 		return
@@ -227,8 +228,8 @@ func (p *Peer) DisconnectNow(data uint32) {
 	p.host.resetPeer(p)
 }
 
-// DisconnectLater requests a graceful disconnect after queued packets have
-// been sent.
+// DisconnectLater requests a disconnect after queued packets have been sent
+// and acknowledged.
 func (p *Peer) DisconnectLater(data uint32) {
 	if (p.state == peerStateConnected || p.state == peerStateDisconnectLater) && p.hasOutgoingCommands() {
 		p.state = peerStateDisconnectLater

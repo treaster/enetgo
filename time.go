@@ -16,14 +16,6 @@ func timeLess(a uint32, b uint32) bool {
 	return int32(a-b) < 0
 }
 
-func timeLessEqual(a uint32, b uint32) bool {
-	return int32(a-b) <= 0
-}
-
-func timeGreater(a uint32, b uint32) bool {
-	return int32(a-b) > 0
-}
-
 func timeGreaterEqual(a uint32, b uint32) bool {
 	return int32(a-b) >= 0
 }

@@ -10,7 +10,7 @@ const maxDatagramSize = protocolMaximumMTU + protocolHeaderSize + 4
 
 func (h *Host) receiveIncomingCommands(event *Event, timeouts ...time.Duration) (bool, error) {
 	hadPacket := false
-	buffer := make([]byte, maxDatagramSize)
+	buffer := h.readBuffer
 
 	for packetIndex := 0; packetIndex < 256; packetIndex++ {
 		timeout := time.Duration(0)
