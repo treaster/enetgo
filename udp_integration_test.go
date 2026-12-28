@@ -5,11 +5,28 @@ package enetgo
 import (
 	"bytes"
 	"net/netip"
+	"runtime"
 	"testing"
 	"time"
 )
 
 func TestUDPLoopback(t *testing.T) {
+	tests := []struct {
+		name    string
+		timeout time.Duration
+	}{
+		{name: "blocking", timeout: 5 * time.Millisecond},
+		{name: "nonblocking", timeout: 0},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			testUDPLoopback(t, test.timeout)
+		})
+	}
+}
+
+func testUDPLoopback(t *testing.T, timeout time.Duration) {
 	server, err := NewHost(HostConfig{
 		PeerCount:    2,
 		ChannelLimit: 2,
@@ -40,10 +57,11 @@ func TestUDPLoopback(t *testing.T) {
 	clientConnected := false
 	serverConnected := false
 	for (!clientConnected || !serverConnected) && time.Now().Before(deadline) {
-		clientEvent := serviceUDP(t, client)
-		serverEvent := serviceUDP(t, server)
-		clientConnected = clientConnected || clientEvent
-		serverConnected = serverConnected || serverEvent
+		clientEvent, clientOK := serviceUDPEvent(t, client, timeout)
+		serverEvent, serverOK := serviceUDPEvent(t, server, timeout)
+		clientConnected = clientConnected || (clientOK && clientEvent.Type == EventConnect)
+		serverConnected = serverConnected || (serverOK && serverEvent.Type == EventConnect)
+		runtime.Gosched()
 	}
 	if !clientConnected || !serverConnected {
 		t.Fatal("timed out waiting for UDP handshake")
@@ -58,14 +76,12 @@ func TestUDPLoopback(t *testing.T) {
 	var received []byte
 	deadline = time.Now().Add(2 * time.Second)
 	for received == nil && time.Now().Before(deadline) {
-		serviceUDP(t, client)
-		event, ok, err := server.Service(5 * time.Millisecond)
-		if err != nil {
-			t.Fatalf("server Service() error = %v", err)
-		}
+		_, _ = serviceUDPEvent(t, client, timeout)
+		event, ok := serviceUDPEvent(t, server, timeout)
 		if ok && event.Type == EventReceive {
 			received = event.Packet.Data
 		}
+		runtime.Gosched()
 	}
 
 	if !bytes.Equal(received, payload) {
@@ -73,12 +89,12 @@ func TestUDPLoopback(t *testing.T) {
 	}
 }
 
-func serviceUDP(t *testing.T, host *Host) bool {
+func serviceUDPEvent(t *testing.T, host *Host, timeout time.Duration) (Event, bool) {
 	t.Helper()
 
-	event, ok, err := host.Service(5 * time.Millisecond)
+	event, ok, err := host.Service(timeout)
 	if err != nil {
 		t.Fatalf("Service() error = %v", err)
 	}
-	return ok && event.Type == EventConnect
+	return event, ok
 }

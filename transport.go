@@ -37,6 +37,12 @@ func newUDPTransport(address *Address) (*udpTransport, error) {
 	_ = conn.SetReadBuffer(256 * 1024)
 	_ = conn.SetWriteBuffer(256 * 1024)
 
+	err = setSocketNonblock(conn)
+	if err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+
 	transport := &udpTransport{
 		conn: conn,
 	}
@@ -44,13 +50,20 @@ func newUDPTransport(address *Address) (*udpTransport, error) {
 }
 
 func (t *udpTransport) ReadPacket(buffer []byte, timeout time.Duration) (int, Address, bool, error) {
+	if timeout <= 0 {
+		return readPacketNonblocking(t.conn, buffer)
+	}
+	return readPacketWithDeadline(t.conn, buffer, timeout)
+}
+
+func readPacketWithDeadline(conn *net.UDPConn, buffer []byte, timeout time.Duration) (int, Address, bool, error) {
 	deadline := time.Now().Add(timeout)
-	err := t.conn.SetReadDeadline(deadline)
+	err := conn.SetReadDeadline(deadline)
 	if err != nil {
 		return 0, Address{}, false, err
 	}
 
-	count, address, err := t.conn.ReadFromUDPAddrPort(buffer)
+	count, address, err := conn.ReadFromUDPAddrPort(buffer)
 	if err != nil {
 		if errors.Is(err, os.ErrDeadlineExceeded) {
 			return 0, Address{}, false, nil
