@@ -49,17 +49,15 @@ func (c *frequencyContext) frequency(symbol int) uint32 {
 }
 
 func (c *frequencyContext) find(code uint32) int {
-	low := 0
-	high := 256
-	for low < high {
-		middle := (low + high) / 2
-		if c.prefix(middle+1) <= code {
-			low = middle + 1
-		} else {
-			high = middle
+	index := 0
+	for step := 256; step > 0; step >>= 1 {
+		next := index + step
+		if next < len(c.tree) && c.tree[next] <= code {
+			code -= c.tree[next]
+			index = next
 		}
 	}
-	return low
+	return index
 }
 
 func (c *frequencyContext) update(symbol int, escaped bool) {

@@ -32,6 +32,11 @@ func (h *Host) SetChecksum(checksum ChecksumFunc) {
 	h.checksum = checksum
 }
 
+// SetIntercept changes the raw-datagram interceptor.
+func (h *Host) SetIntercept(intercept InterceptFunc) {
+	h.intercept = intercept
+}
+
 // ConnectedPeers returns the number of currently connected peers.
 func (h *Host) ConnectedPeers() int {
 	return h.connectedPeers

@@ -37,6 +37,9 @@ func (h *Host) receiveIncomingCommands(event *Event, timeouts ...time.Duration) 
 
 func (h *Host) handleDatagram(address Address, datagram []byte) {
 	h.receivedAddress = address
+	if h.intercept != nil && h.intercept(address, datagram) {
+		return
+	}
 	if len(datagram) < 2 {
 		return
 	}

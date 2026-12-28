@@ -77,6 +77,8 @@ type HostConfig struct {
 	Checksum ChecksumFunc
 	// Compressor, when non-nil, enables payload compression.
 	Compressor Compressor
+	// Intercept, when non-nil, observes raw datagrams before protocol handling.
+	Intercept InterceptFunc
 	// RandomSeed makes connection ID generation deterministic when non-zero.
 	RandomSeed uint32
 }
@@ -107,6 +109,7 @@ type Host struct {
 	recalculateBandwidthLimits bool
 	checksum                   ChecksumFunc
 	compressor                 Compressor
+	intercept                  InterceptFunc
 	totalSentData              uint64
 	totalSentPackets           uint64
 	totalReceivedData          uint64
@@ -190,6 +193,7 @@ func newHostWithTransport(config HostConfig, transport packetTransport, hostCloc
 		outgoingBandwidth:  config.OutgoingBandwidth,
 		checksum:           config.Checksum,
 		compressor:         config.Compressor,
+		intercept:          config.Intercept,
 	}
 
 	for index := range host.peers {

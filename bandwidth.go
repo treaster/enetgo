@@ -68,6 +68,9 @@ func (h *Host) throttleBandwidth() {
 
 			needsAdjustment = true
 			peersRemaining--
+			if peersRemaining == 0 {
+				break
+			}
 			bandwidth = subtractSaturated(bandwidth, peerBandwidth)
 			dataTotal = subtractSaturated(dataTotal, peerBandwidth)
 		}
@@ -126,6 +129,9 @@ func (h *Host) recalculateBandwidth() {
 				peer.incomingBandwidthThrottleEpoch = h.serviceTime
 				needsAdjustment = true
 				peersRemaining--
+				if peersRemaining == 0 {
+					break
+				}
 				bandwidth = subtractSaturated(bandwidth, peer.outgoingBandwidth)
 			}
 		}
