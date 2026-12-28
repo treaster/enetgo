@@ -11,6 +11,8 @@ import (
 type ChecksumFunc func(connectID uint32, datagram []byte) uint32
 
 // CRC32Checksum returns an IEEE CRC32 checksum over connectID and datagram.
+// This checksum format is Go-specific and is not ENet's optional checksum
+// callback format.
 func CRC32Checksum(connectID uint32, datagram []byte) uint32 {
 	var id [4]byte
 	binary.BigEndian.PutUint32(id[:], connectID)

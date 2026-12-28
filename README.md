@@ -18,7 +18,7 @@ The implementation includes:
 - Fragmentation and reassembly
 - Packet throttling and bandwidth controls
 - Broadcast
-- Optional CRC32 checksums and range-coder compression
+- Optional CRC32 checksums and range-coder compression (Go-specific formats)
 - IPv4 and IPv6 UDP addresses through `netip.AddrPort`
 
 There is no encryption or peer authentication. The optional checksum is an

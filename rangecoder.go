@@ -224,7 +224,8 @@ func (r *RangeCoder) updateContexts(contexts map[uint32]*frequencyContext) map[u
 
 // RangeCoder is an adaptive order-2 range compressor. It is intended for
 // packet-sized payloads. Each call starts with a fresh model, so compressed
-// packets are independently decodable.
+// packets are independently decodable. Its format is Go-specific and is not
+// wire-compatible with ENet's range coder.
 type RangeCoder struct{}
 
 // NewRangeCoder returns a packet compressor.
