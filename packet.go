@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 // PacketFlags controls how a packet is delivered.
 type PacketFlags uint32

@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 // InterceptFunc observes a raw datagram before protocol processing. Returning
 // true consumes the datagram and prevents normal protocol handling. The

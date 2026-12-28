@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 // SetChannelLimit changes the maximum channel count accepted for future
 // incoming connections.

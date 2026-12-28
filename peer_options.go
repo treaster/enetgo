@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 // ChannelCount returns the number of channels negotiated for this peer.
 func (p *Peer) ChannelCount() int {

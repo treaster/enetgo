@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 import "testing"
 

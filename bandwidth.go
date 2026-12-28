@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 func (h *Host) throttleBandwidth() {
 	now := h.serviceTime

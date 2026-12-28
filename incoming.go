@@ -1,4 +1,4 @@
-package enet
+package enetgo
 
 type fragmentKey struct {
 	channelID        uint8

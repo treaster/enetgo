@@ -1,6 +1,6 @@
 //go:build integration
 
-package enet
+package enetgo
 
 import (
 	"bytes"

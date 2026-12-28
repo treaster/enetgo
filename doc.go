@@ -1,4 +1,4 @@
-// Package enet implements a reliable, channel-oriented UDP transport inspired
+// Package enetgo implements a reliable, channel-oriented UDP transport inspired
 // by ENet.
 //
 // A Host owns a UDP socket and a fixed set of peers. Hosts are serviced
@@ -9,4 +9,4 @@
 // is not a C compatibility layer. Packets sent through a Peer are copied into
 // the host's outbound queues and may be reused by the caller after Send
 // returns.
-package enet
+package enetgo
