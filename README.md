@@ -1,4 +1,4 @@
-# enet
+# enetgo
 
 A Go clone of the C implementation of
 [ENet](https://github.com/lsalzman/enet), a reliable, channel-oriented UDP

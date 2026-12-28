@@ -1,3 +1,3 @@
-module github.com/treaster/enet
+module github.com/treaster/enetgo
 
 go 1.27.2

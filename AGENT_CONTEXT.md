@@ -10,7 +10,7 @@ The user has authorized the agent to write code and manage commits **in this rep
 
 ## Repository layout
 
-- Module: `github.com/treaster/enet`
+- Module: `github.com/treaster/enetgo`
 - Go version: 1.27.2
 - Runtime dependencies: none
 - Upstream C reference: `../game2/enet_src` (read-only reference material)
