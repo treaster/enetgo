@@ -53,6 +53,150 @@ A `Host` owns its UDP socket and is serviced explicitly through `Service`,
 A `Host` is not safe for concurrent use. Callers that service it from multiple
 goroutines must provide their own synchronization.
 
+## Quick start
+
+The following two programs demonstrate a minimal request/response exchange.
+The server listens on UDP port 9000. The client connects, sends a message, and
+prints the server's reply.
+
+Both programs use this helper, which services the host and dispatches events
+until no more are immediately available:
+
+```go
+func serviceHost(host *enetgo.Host, handle func(enetgo.Event) error) error {
+	for {
+		event, ok, err := host.Service(time.Millisecond)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return nil
+		}
+		if err := handle(event); err != nil {
+			return err
+		}
+	}
+}
+```
+
+`Service(time.Millisecond)` waits briefly for network activity. In a fixed-tick
+game loop, use `Service(0)` to perform a nonblocking poll instead.
+
+### Server
+
+```go
+package main
+
+import (
+	"log"
+	"net/netip"
+	"time"
+
+	"github.com/treaster/enetgo"
+)
+
+func main() {
+	address := netip.MustParseAddrPort("0.0.0.0:9000")
+	host, err := enetgo.NewHost(enetgo.HostConfig{
+		Address:      &address,
+		PeerCount:    64,
+		ChannelLimit: 2,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer host.Close()
+
+	log.Printf("listening on %s", host.Address())
+
+	for {
+		err := serviceHost(host, func(event enetgo.Event) error {
+			switch event.Type {
+			case enetgo.EventConnect:
+				log.Printf("client connected: peer=%d", event.Peer.ID())
+
+			case enetgo.EventReceive:
+				log.Printf("server received %q", event.Packet.Data)
+				reply := enetgo.NewPacket(
+					[]byte("hello from server"),
+					enetgo.PacketReliable,
+				)
+				return event.Peer.Send(0, reply)
+
+			case enetgo.EventDisconnect:
+				log.Printf("client disconnected: peer=%d", event.Peer.ID())
+			}
+			return nil
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+```
+
+### Client
+
+```go
+package main
+
+import (
+	"errors"
+	"log"
+	"net/netip"
+	"time"
+
+	"github.com/treaster/enetgo"
+)
+
+func main() {
+	host, err := enetgo.NewHost(enetgo.HostConfig{
+		PeerCount:    1,
+		ChannelLimit: 2,
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer host.Close()
+
+	serverAddress := netip.MustParseAddrPort("127.0.0.1:9000")
+	peer, err := host.Connect(serverAddress, 2, 0)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	done := false
+	for !done {
+		err := serviceHost(host, func(event enetgo.Event) error {
+			switch event.Type {
+			case enetgo.EventConnect:
+				log.Printf("connected to server")
+				message := enetgo.NewPacket(
+					[]byte("hello from client"),
+					enetgo.PacketReliable,
+				)
+				return peer.Send(0, message)
+
+			case enetgo.EventReceive:
+				log.Printf("client received %q", event.Packet.Data)
+				done = true
+
+			case enetgo.EventDisconnect:
+				return errors.New("server disconnected")
+			}
+			return nil
+		})
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+}
+```
+
+`Peer.Send` copies the packet payload, so the caller may reuse its buffer
+after the call returns. Channel IDs range from `0` to
+`peer.ChannelCount() - 1`.
+
 ## Tests
 
 Run the fast, deterministic unit tests:
