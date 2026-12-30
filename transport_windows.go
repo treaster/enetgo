@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"runtime"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -23,7 +24,10 @@ type wsaPollFD struct {
 	revents int16
 }
 
-var wsaPoll = windows.NewLazySystemDLL("ws2_32.dll").NewProc("WSAPoll")
+var (
+	wsaPoll          = windows.NewLazySystemDLL("ws2_32.dll").NewProc("WSAPoll")
+	errWSAPollFailed = errors.New("enet: WSAPoll failed")
+)
 
 func setSocketNonblock(conn *net.UDPConn) error {
 	// Go's Windows runtime already puts sockets into nonblocking mode. The
@@ -68,10 +72,14 @@ func pollReadable(conn *net.UDPConn) (bool, error) {
 			1,
 			0,
 		)
-		runtime.KeepAlive(pollFD)
+		runtime.KeepAlive(&pollFD)
 
-		if result == ^uintptr(0) {
-			pollError = callError
+		if int32(result) == -1 {
+			if callError == nil || errors.Is(callError, syscall.Errno(0)) {
+				pollError = errWSAPollFailed
+			} else {
+				pollError = callError
+			}
 			return
 		}
 		readable = result > 0 && pollFD.revents != 0

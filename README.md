@@ -53,6 +53,26 @@ A `Host` owns its UDP socket and is serviced explicitly through `Service`,
 A `Host` is not safe for concurrent use. Callers that service it from multiple
 goroutines must provide their own synchronization.
 
+## Windows transport
+
+On Windows, zero-timeout reads use Winsock `WSAPoll` for readiness and then
+read the datagram through Go's UDP stack. This avoids Go's unimplemented
+`syscall.Recvfrom` wrapper and the risks of issuing synchronous `WSARecvFrom`
+calls on Go's overlapped socket. It uses `golang.org/x/sys/windows`; no Cgo is
+required.
+
+Current limitations:
+
+- This is not a complete native Winsock receive path. Only readiness polling
+  uses Winsock; the datagram read still goes through Go.
+- Each zero-timeout read performs `SyscallConn`, `Control`, and `WSAPoll`.
+  That overhead may matter at high packet rates and should be benchmarked.
+- Any nonzero `WSAPoll` readiness flags are treated as readable, including
+  error and hangup flags. The subsequent read surfaces the actual error.
+- The Windows path has been exercised with the game, but the automated test
+  suite has not yet been run on Windows. Run `go test ./...` and
+  `go test -tags=integration ./...` on Windows when possible.
+
 ## Quick start
 
 The following two programs demonstrate a minimal request/response exchange.
